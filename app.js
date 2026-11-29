@@ -234,7 +234,7 @@ $("tabs").onclick = (e) => {
 };
 // swipe left/right on the page = next/previous tab
 let swipeFrom = null;
-$("app").addEventListener("touchstart", (e) => { swipeFrom = e.touches.length === 1 && !e.target.closest("input, select") ? e.touches[0] : null; }, { passive: true });
+$("app").addEventListener("touchstart", (e) => { swipeFrom = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
 $("app").addEventListener("touchend", (e) => {
   if (!swipeFrom) return;
   const dx = e.changedTouches[0].clientX - swipeFrom.clientX, dy = e.changedTouches[0].clientY - swipeFrom.clientY;
