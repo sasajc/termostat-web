@@ -160,7 +160,14 @@ function renderSched() {
     temp.onchange = () => { blk.t = Number(temp.value); paint(); edited(); }; paint();
     const del = document.createElement("button"); del.textContent = "✕"; del.setAttribute("aria-label", "Obriši blok"); del.disabled = sched[curDay].length <= 1;
     del.onclick = () => { sched[curDay].splice(i, 1); edited(); renderSched(); };
-    row.append(t, temp, del); box.append(row);
+    const step = (label, aria, d) => {
+      const b = document.createElement("button"); b.textContent = label; b.setAttribute("aria-label", aria);
+      b.onclick = () => { temp.value = Math.round(Math.min(30, Math.max(5, blk.t + d)) * 10) / 10; temp.onchange(); };
+      return b;
+    };
+    const tbox = document.createElement("div"); tbox.className = "temp";
+    tbox.append(step("−", "Hladnije", -0.5), temp, step("+", "Toplije", 0.5));
+    row.append(t, tbox, del); box.append(row);
   });
   $("addBlock").disabled = sched[curDay].length >= MAXB;
   $("p2").value = presets[2];
