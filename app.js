@@ -3,14 +3,12 @@
 const $ = (id) => document.getElementById(id);
 const DAYS = ["ned", "pon", "uto", "sri", "cet", "pet", "sub"];
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
-const PRESET_NAME = ["Udobno", "Eko", "Antifriz"];
-const PRESET_VAR = ["--acc", "--eco", "--frost"];
 const TSRC = ["nema", "RTC (DS3231)", "NTP", "postavljeno ručno"];
 const MAXB = 6;
 
 let client = null, base = "", online = false;
 let st = null;                 // last state message
-let sched = null;              // [7][] of {m, p}
+let sched = null;              // [7][] of {m, t}
 let presets = [21, 18, 7];
 let hist = null, histH = null, stats = null, histM = "b";   // histM: t | h | b
 let curDay = new Date().getDay();
@@ -26,25 +24,25 @@ function svgEl(name, attrs, text) {
   return e;
 }
 
-// ---------- schedule wire format: "min:preset,min:preset;..." (7 days, Sunday first) ----------
+// ---------- schedule wire format: "min:temp,min:temp;..." (7 days, Sunday first) ----------
 function parseSched(s) {
   const days = s.split(";");
   if (days.length !== 7) return null;
   const out = [];
   for (const d of days) {
-    const bl = d.split(",").map((x) => { const [m, p] = x.split(":").map(Number); return { m, p }; });
-    if (bl.some((b) => !Number.isInteger(b.m) || !Number.isInteger(b.p))) return null;
+    const bl = d.split(",").map((x) => { const [m, t] = x.split(":").map(Number); return { m, t }; });
+    if (bl.some((b) => !Number.isInteger(b.m) || !(b.t >= 5 && b.t <= 30))) return null;  // also rejects the old preset format
     out.push(bl);
   }
   return out;
 }
-function formatSched(s) { return s.map((d) => d.map((b) => b.m + ":" + b.p).join(",")).join(";"); }
+function formatSched(s) { return s.map((d) => d.map((b) => b.m + ":" + b.t.toFixed(1)).join(",")).join(";"); }
 function schedError(s) {
   for (let d = 0; d < 7; d++) {
     const bl = s[d];
     if (bl.length < 1 || bl.length > MAXB) return DAYS[d] + ": 1 do " + MAXB + " blokova";
     for (let i = 0; i < bl.length; i++) {
-      if (bl[i].m < 0 || bl[i].m > 1439 || bl[i].p < 0 || bl[i].p > 2) return DAYS[d] + ": neispravan blok";
+      if (bl[i].m < 0 || bl[i].m > 1439 || !(bl[i].t >= 5 && bl[i].t <= 30)) return DAYS[d] + ": vrijeme ili temperatura (5–30 °C) nisu ispravni";
       if (i && bl[i].m <= bl[i - 1].m) return DAYS[d] + ": vremena moraju rasti";
     }
   }
@@ -156,16 +154,16 @@ function renderSched() {
     const row = document.createElement("div"); row.className = "block";
     const t = document.createElement("input"); t.type = "time"; t.value = pad(Math.floor(blk.m / 60)) + ":" + pad(blk.m % 60);
     t.onchange = () => { const [h, m] = t.value.split(":").map(Number); blk.m = h * 60 + m; edited(); };
-    const sel = document.createElement("select");
-    PRESET_NAME.forEach((n, k) => { const o = document.createElement("option"); o.value = k; o.textContent = n + " " + presets[k].toFixed(1) + "°"; sel.append(o); });
-    sel.value = blk.p; sel.style.borderLeftColor = css(PRESET_VAR[blk.p]);
-    sel.onchange = () => { blk.p = Number(sel.value); edited(); renderSched(); };
+    const temp = document.createElement("input"); Object.assign(temp, { type: "number", step: 0.5, min: 5, max: 30, value: blk.t });
+    temp.setAttribute("aria-label", "Temperatura °C");
+    const paint = () => { temp.style.borderLeftColor = css(blk.t >= 20 ? "--acc" : blk.t > 10 ? "--eco" : "--frost"); };
+    temp.onchange = () => { blk.t = Number(temp.value); paint(); edited(); }; paint();
     const del = document.createElement("button"); del.textContent = "✕"; del.setAttribute("aria-label", "Obriši blok"); del.disabled = sched[curDay].length <= 1;
     del.onclick = () => { sched[curDay].splice(i, 1); edited(); renderSched(); };
-    row.append(t, sel, del); box.append(row);
+    row.append(t, temp, del); box.append(row);
   });
   $("addBlock").disabled = sched[curDay].length >= MAXB;
-  presets.forEach((p, k) => { $("p" + k).value = p; });
+  $("p2").value = presets[2];
 }
 function edited() { schedEdited = true; $("schedMsg").textContent = "Nespremljene izmjene"; }
 
@@ -244,10 +242,10 @@ $("acOff").onclick = () => pub("ac", "off");
 $("addBlock").onclick = () => {
   const bl = sched[curDay], last = bl[bl.length - 1].m;
   if (last >= 1425) return toast("Nema mjesta za novi blok");
-  bl.push({ m: Math.min(1439, last + 60), p: 0 }); edited(); renderSched();
+  bl.push({ m: Math.min(1439, last + 60), t: bl[bl.length - 1].t }); edited(); renderSched();
 };
 $("copyDay").onclick = () => { const src = sched[curDay]; sched = sched.map(() => src.map((b) => ({ ...b }))); edited(); renderSched(); };
-[0, 1, 2].forEach((k) => { $("p" + k).onchange = () => { presets[k] = Number($("p" + k).value); edited(); renderSched(); }; });
+$("p2").onchange = () => { presets[2] = Number($("p2").value); edited(); };
 $("saveSched").onclick = () => {
   const err = schedError(sched); if (err) { $("schedMsg").textContent = err; return; }
   if (presets.some((p) => !(p >= 5 && p <= 30))) { $("schedMsg").textContent = "Temperature moraju biti 5–30 °C"; return; }
