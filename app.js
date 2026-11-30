@@ -275,7 +275,7 @@ $("saveSched").onclick = () => {
 };
 $("preOn").onchange = () => { if (!pub("preheat", $("preOn").checked ? 1 : 0)) $("preOn").checked = !$("preOn").checked; };
 $("tcor").onchange = () => {
-  const s = $("tcor").value, v = Number(s);
+  const s = $("tcor").value.trim().replace(",", ".").replace("−", "-"), v = Number(s);
   if (s === "" || !(v >= -5 && v <= 5)) return toast("Korekcija mora biti od −5 do 5 °C");
   if (pub("tcor", v.toFixed(1))) toast("Korekcija poslana");
 };
