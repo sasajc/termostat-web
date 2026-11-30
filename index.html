@@ -69,6 +69,8 @@
   </section>
 
   <section id="tab-sched" hidden>
+    <label class="inline"><input id="preOn" type="checkbox" disabled> Predgrijavanje (grijanje kreće ranije da temperatura bude postignuta na vrijeme)</label>
+    <p class="muted">Isključeno: zadana temperatura mijenja se točno u vremenima iz rasporeda. Primjenjuje se odmah.</p>
     <div class="seg" id="dayTabs"></div>
     <div id="blocks"></div>
     <div class="row"><button id="addBlock">Dodaj blok</button><button id="copyDay">Kopiraj na sve dane</button></div>
@@ -96,6 +98,11 @@
       <button id="setTime">Postavi sat s ovog uređaja</button>
       <button id="calTouch">Kalibriraj dodir na termostatu</button>
       <p class="muted">Termostat se sam sinkronizira s NTP poslužiteljem i upisuje vrijeme u RTC čip. Ručno postavljanje treba samo bez interneta.</p>
+    </div>
+    <div class="card">
+      <h3>Korekcija senzora</h3>
+      <label>Dodaj očitanju (°C)<input id="tcor" type="number" step="0.1" min="-5" max="5" disabled></label>
+      <p class="muted">Primjer: termostat pokazuje 21,8, a pouzdani termometar 21,0: upišite −0,8 (uz postojeću korekciju 0).</p>
     </div>
     <div class="card">
       <h3>Veza</h3>

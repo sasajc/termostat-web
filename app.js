@@ -223,6 +223,10 @@ function renderSet() {
   const d = new Date(st.ts * 1000);
   $("clockInfo").textContent = "Izvor: " + (TSRC[st.tsrc] || "?") + (st.fw ? " · firmware " + st.fw : "") + (st.ts > 1.7e9 ? " · zadnje javljanje " + d.toLocaleString() : "");
   $("clock").textContent = st.ts > 1.7e9 ? pad(d.getHours()) + ":" + pad(d.getMinutes()) : "";
+  // older firmware sends neither field: the controls stay disabled
+  $("preOn").disabled = st.preon === undefined; $("preOn").checked = !!st.preon;
+  $("tcor").disabled = st.tcor === undefined;
+  if (document.activeElement !== $("tcor")) $("tcor").value = st.tcor ?? "";
 }
 
 // ---------- wiring ----------
@@ -268,6 +272,12 @@ $("saveSched").onclick = () => {
   const err = schedError(sched); if (err) { $("schedMsg").textContent = err; return; }
   if (presets.some((p) => !(p >= 5 && p <= 30))) { $("schedMsg").textContent = "Temperature moraju biti 5–30 °C"; return; }
   if (pub("presets", presets.map((p) => p.toFixed(1)).join(",")) && pub("sched", formatSched(sched))) { schedEdited = false; $("schedMsg").textContent = "Poslano"; toast("Raspored poslan"); }
+};
+$("preOn").onchange = () => { if (!pub("preheat", $("preOn").checked ? 1 : 0)) $("preOn").checked = !$("preOn").checked; };
+$("tcor").onchange = () => {
+  const s = $("tcor").value, v = Number(s);
+  if (s === "" || !(v >= -5 && v <= 5)) return toast("Korekcija mora biti od −5 do 5 °C");
+  if (pub("tcor", v.toFixed(1))) toast("Korekcija poslana");
 };
 $("calTouch").onclick = () => { if (pub("touchcal", "1")) toast("Kalibracija pokrenuta na termostatu"); };
 $("setTime").onclick = () => { if (pub("time", Math.floor(Date.now() / 1000))) toast("Vrijeme poslano"); };
