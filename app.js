@@ -11,6 +11,7 @@ let st = null;                 // last state message
 let sched = null;              // [7][] of {m, t}
 let presets = [21, 18, 7];
 let hist = null, histH = null, stats = null, histM = "b";   // histM: t | h | b
+let histSel = null, histNewest = 0, histLen = 0;  // graph cursor
 let curDay = new Date().getDay();
 let schedEdited = false;
 
@@ -175,6 +176,11 @@ function renderSched() {
 function edited() { schedEdited = true; $("schedMsg").textContent = "Nespremljene izmjene"; }
 
 // ---------- statistics ----------
+function pickHist(k) {  // k = samples back from the newest one
+  if (!histLen) return;
+  histSel = histNewest - Math.max(0, Math.min(histLen - 1, k)) * 600000;
+  renderStats();
+}
 function renderStats() {
   const h = $("histSvg"); h.replaceChildren();
   document.querySelectorAll("#histMode button").forEach((b) => b.classList.toggle("on", b.dataset.m === histM));
@@ -197,11 +203,27 @@ function renderStats() {
     const poly = (v, f, col) => h.append(svgEl("polyline", { points: v.map((t, i) => x(i, v.length).toFixed(1) + "," + f(t).toFixed(1)).join(" "), fill: "none", stroke: col, "stroke-width": 2 }));
     if (showT) { poly(tv, yT, css("--acc")); sum.push("Temp. " + Math.min(...tv).toFixed(1) + "–" + Math.max(...tv).toFixed(1) + " °C"); }
     if (showH) { poly(hv, yH, css("--eco")); sum.push("Vlaga " + Math.min(...hv) + "–" + Math.max(...hv) + " % (prosjek " + Math.round(hv.reduce((a, b) => a + b, 0) / hv.length) + " %)"); }
-    for (let i = 0; i < 144; i += 36) {
-      const j = ref.length - 1 - (143 - i); if (j < 0) continue;
-      const d = new Date(newest - (ref.length - 1 - j) * 600000);
-      h.append(svgEl("text", { x: x(j, ref.length) - 10, y: 160 }, pad(d.getHours()) + ":" + pad(d.getMinutes())));
+    const xt = (ms) => 330 - (newest - ms) / 600000 * 300 / 143;
+    const d = new Date(newest - (ref.length - 1) * 600000);
+    for (d.setMinutes(60, 0, 0); +d <= newest; d.setTime(+d + 3600000)) {  // tick every full hour, line and label every 3 h
+      const X = xt(+d), big = d.getHours() % 3 === 0;
+      h.append(svgEl("line", { x1: X, x2: X, y1: big ? 20 : 140, y2: big ? 140 : 145, stroke: css("--line") }));
+      if (big) h.append(svgEl("text", { x: X, y: 160, "text-anchor": "middle" }, pad(d.getHours()) + "h"));
     }
+    // cursor: kept as a time, so it stays on the same sample when new data arrives
+    histNewest = newest; histLen = ref.length;
+    const k = histSel === null ? -1 : Math.round((newest - histSel) / 600000);
+    if (k >= 0 && k < ref.length) {
+      const at = new Date(newest - k * 600000), X = xt(+at), read = [pad(at.getHours()) + ":" + pad(at.getMinutes())];
+      h.append(svgEl("line", { x1: X, x2: X, y1: 20, y2: 140, stroke: css("--fg"), "stroke-dasharray": "3 3" }));
+      const dot = (v, f, col, fmt) => {
+        const val = v[v.length - 1 - k]; if (val === undefined) return;
+        h.append(svgEl("circle", { cx: X, cy: f(val), r: 3.5, fill: css(col) })); read.push(fmt(val));
+      };
+      if (showT) dot(tv, yT, "--acc", (t) => t.toFixed(1) + " °C");
+      if (showH) dot(hv, yH, "--eco", (p) => p + " % vlage");
+      $("histCur").textContent = read.join("  ·  ");
+    } else $("histCur").textContent = "Dodirnite graf za točnu vrijednost";
   } else h.append(svgEl("text", { x: 10, y: 80 }, histM === "h" ? "Vlaga: čeka se novi firmware / podaci" : "Još nema podataka (točka svakih 10 min)"));
   $("histSum").textContent = sum.join("  ·  ");
   const r = $("runSvg"); r.replaceChildren();
@@ -235,6 +257,13 @@ $("tabs").onclick = (e) => {
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b === e.target));
   for (const id of ["home", "sched", "stats", "set"]) $("tab-" + id).hidden = id !== t;
   if (t === "stats") renderStats();
+};
+const pointHist = (e) => { const r = $("histSvg").getBoundingClientRect(); pickHist(Math.round((330 - (e.clientX - r.left) * 362 / r.width) * 143 / 300)); };
+$("histSvg").onpointerdown = pointHist;
+$("histSvg").onpointermove = (e) => { if (e.buttons) pointHist(e); };
+$("histSvg").onkeydown = (e) => {
+  const step = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0; if (!step) return;
+  e.preventDefault(); pickHist(histSel === null ? 0 : Math.round((histNewest - histSel) / 600000) + step);
 };
 $("histMode").onclick = (e) => { const m = e.target.dataset && e.target.dataset.m; if (m) { histM = m; renderStats(); } };
 $("modes").onclick = (e) => { const m = e.target.dataset && e.target.dataset.mode; if (m !== undefined) pub("mode", m); };
