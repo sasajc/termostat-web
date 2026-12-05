@@ -84,7 +84,8 @@
   <section id="tab-stats" hidden>
     <h3>Zadnja 24 h</h3>
     <div class="seg" id="histMode"><button data-m="t">Temperatura</button><button data-m="h">Vlaga</button><button data-m="b" class="on">Oboje</button></div>
-    <svg id="histSvg" viewBox="0 0 362 170" role="img" aria-label="Graf temperature i vlage"></svg>
+    <p id="histCur" aria-live="polite"></p>
+    <svg id="histSvg" viewBox="0 0 362 170" tabindex="0" role="img" aria-label="Graf temperature i vlage, strelice pomiču kursor"></svg>
     <p id="histSum" class="muted"></p>
     <h3>Rad grijanja (sati)</h3>
     <svg id="runSvg" viewBox="0 0 340 130" role="img" aria-label="Sati rada grijanja"></svg>
