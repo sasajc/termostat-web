@@ -12,7 +12,7 @@ let sched = null;              // [7][] of {m, t}
 let presets = [21, 18, 7];
 let hist = null, histH = null, stats = null, histM = "b";   // histM: t | h | b
 let histSel = null, histNewest = 0, histLen = 0;  // graph cursor
-let loc = null;                // {lat, lon, name} of this thermostat
+let loc = null, locSent = null;  // {lat, lon, name} of this thermostat; locSent = saved but not yet echoed
 let curDay = new Date().getDay();
 let schedEdited = false;
 
@@ -60,7 +60,7 @@ function pub(sub, payload) {
 
 function connect(url, user, pass, id) {
   base = "termostat/" + id;
-  loc = null; showOutside();
+  loc = null; locSent = null; showOutside();
   $("loginErr").textContent = "";
   if (client) client.end(true);
   if (!/^wss:\/\//.test(url) && !/^ws:\/\/(localhost|127\.0\.0\.1)/.test(url)) { $("loginErr").textContent = "Dopušten je samo wss:// (ws:// samo za localhost)"; return; }
@@ -79,7 +79,7 @@ function connect(url, user, pass, id) {
 
 function onMessage(sub, msg) {
   if (sub === "status") { online = msg === "online"; renderConn(); return; }
-  if (sub === "loc") { loc = readLoc(msg); showOutside(); return; }
+  if (sub === "cmd/loc") { locSent = null; loc = readLoc(msg); showOutside(); return; }
   try {
     if (sub === "state") { st = JSON.parse(msg); renderHome(); renderSet(); }
     else if (sub === "sched") { const s = parseSched(msg); if (s && !schedEdited) { sched = s; renderSched(); } }
@@ -306,14 +306,18 @@ $("saveSched").onclick = () => {
   if (pub("presets", presets.map((p) => p.toFixed(1)).join(",")) && pub("sched", formatSched(sched))) { schedEdited = false; $("schedMsg").textContent = "Poslano"; toast("Raspored poslan"); }
 };
 $("preOn").onchange = () => { if (!pub("preheat", $("preOn").checked ? 1 : 0)) $("preOn").checked = !$("preOn").checked; };
-// ---------- outside temperature (Open-Meteo); the location belongs to the thermostat: retained topic <base>/loc ----------
+// ---------- outside temperature (Open-Meteo); the location belongs to the thermostat: retained topic <base>/cmd/loc ----------
+// (under cmd/ because that is where the broker lets the web user publish; the thermostat ignores it)
 function readLoc(msg) {
   try { const l = JSON.parse(msg); return l && Math.abs(l.lat) <= 90 && Math.abs(l.lon) <= 180 && typeof l.lat === "number" && typeof l.lon === "number" ? { lat: l.lat, lon: l.lon, name: String(l.name) } : null; } catch (e) { return null; }
 }
 function saveLoc(l) {  // l = null removes it (an empty retained message clears the topic)
   if (!client || !client.connected) throw new Error("offline");
-  client.publish(base + "/loc", l ? JSON.stringify(l) : "", { qos: 1, retain: true });
-  loc = l;
+  const payload = l ? JSON.stringify(l) : "";
+  client.publish(base + "/cmd/loc", payload, { qos: 1, retain: true });
+  loc = l; locSent = payload;
+  // a refused publish is silent, so wait for our own message to come back
+  setTimeout(() => { if (locSent === payload) $("locInfo").textContent = "Usluga nije potvrdila spremanje. Lokacija neće ostati nakon osvježavanja."; }, 5000);
   return showOutside();
 }
 async function getJson(url) {
