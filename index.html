@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self'; img-src 'self' data:; connect-src wss: ws://localhost:* ws://127.0.0.1:*; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self'; img-src 'self' data:; connect-src wss: ws://localhost:* ws://127.0.0.1:* https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0f1419">
 <link rel="manifest" href="manifest.webmanifest">
@@ -48,6 +48,7 @@
         <div id="hState" class="sub"></div>
       </div>
     </div>
+    <p id="outLine" class="muted out"></p>
     <div class="row center">
       <button id="minus" class="round" aria-label="Manje">−</button>
       <button id="plus" class="round" aria-label="Više">+</button>
@@ -106,6 +107,12 @@
       <label>Dodaj očitanju (°C)<!-- text, not number: phone numeric keypads have no minus key -->
 <input id="tcor" type="text" autocomplete="off" disabled></label>
       <p class="muted">Primjer: termostat pokazuje 21,8, a pouzdani termometar 21,0: upišite −0,8 (uz postojeću korekciju 0).</p>
+    </div>
+    <div class="card">
+      <h3>Lokacija (vanjska temperatura)</h3>
+      <label>Naziv mjesta ili koordinate<input id="loc" type="text" autocomplete="off" placeholder="npr. naziv mjesta ili 45.00, 16.00"></label>
+      <p id="locInfo" class="muted" role="status"></p>
+      <p class="muted">Sprema se uz ovaj termostat, pa vrijedi na svim mobitelima koji mu pristupaju. Za temperaturu se servisu <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> šalju zaokružene koordinate (kod upisa naziva i sam naziv). Prazno polje isključuje prikaz.</p>
     </div>
     <div class="card">
       <h3>Veza</h3>
