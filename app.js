@@ -236,18 +236,7 @@ $("tabs").onclick = (e) => {
   for (const id of ["home", "sched", "stats", "set"]) $("tab-" + id).hidden = id !== t;
   if (t === "stats") renderStats();
 };
-// swipe left/right on the page = next/previous tab
-let swipeFrom = null;
-$("app").addEventListener("touchstart", (e) => { swipeFrom = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
-$("app").addEventListener("touchend", (e) => {
-  if (!swipeFrom) return;
-  const dx = e.changedTouches[0].clientX - swipeFrom.clientX, dy = e.changedTouches[0].clientY - swipeFrom.clientY;
-  swipeFrom = null;
-  if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
-  const tabs = [...$("tabs").children], i = tabs.findIndex((b) => b.classList.contains("on"));
-  tabs[i + (dx < 0 ? 1 : -1)]?.click();
-}, { passive: true });
-$("histMode").onclick =(e) => { const m = e.target.dataset && e.target.dataset.m; if (m) { histM = m; renderStats(); } };
+$("histMode").onclick = (e) => { const m = e.target.dataset && e.target.dataset.m; if (m) { histM = m; renderStats(); } };
 $("modes").onclick = (e) => { const m = e.target.dataset && e.target.dataset.mode; if (m !== undefined) pub("mode", m); };
 $("minus").onclick = () => nudge(-0.5);
 $("plus").onclick = () => nudge(0.5);
