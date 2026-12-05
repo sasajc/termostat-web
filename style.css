@@ -38,3 +38,5 @@ nav button.on{color:var(--fg);border-color:var(--acc)}
 svg text{fill:var(--muted);font-size:10px}
 #histSvg{display:block;width:100%;touch-action:pan-y pinch-zoom}#histSvg *{pointer-events:none}/* redrawn while dragging: the svg itself must stay the touch target */
 #histCur{margin:4px 0;font-weight:600}
+svg text.tag{font-size:12px;font-weight:700;stroke:var(--bg);stroke-width:3px;paint-order:stroke}
+svg text.tag.acc{fill:var(--acc)}svg text.tag.eco{fill:var(--eco)}

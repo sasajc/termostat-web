@@ -84,6 +84,10 @@ function onMessage(sub, msg) {
     else if (sub === "hist") { const v = msg.split(",").map(Number); hist = { ts: v[0], v: v.slice(1) }; renderStats(); }
     else if (sub === "histh") { const v = msg.split(",").map(Number); histH = { ts: v[0], v: v.slice(1) }; renderStats(); }
     else if (sub === "stats") { stats = msg.split(",").map(Number); renderStats(); }
+    else if (sub === "runs") {
+      const heat = msg ? msg.split(";").map((r) => r.split(",")[4]) : [];
+      $("runLine").textContent = "Zabilježeno za analizu: grijanja " + heat.filter((h) => h === "1").length + ", hlađenja " + heat.filter((h) => h === "0").length;
+    }
   } catch (e) { /* ignore malformed message */ }
 }
 
@@ -216,12 +220,19 @@ function renderStats() {
     if (k >= 0 && k < ref.length) {
       const at = new Date(newest - k * 600000), X = xt(+at), read = [pad(at.getHours()) + ":" + pad(at.getMinutes())];
       h.append(svgEl("line", { x1: X, x2: X, y1: 20, y2: 140, stroke: css("--fg"), "stroke-dasharray": "3 3" }));
-      const dot = (v, f, col, fmt) => {
+      const tags = [];
+      const dot = (v, f, col, fmt, short) => {
         const val = v[v.length - 1 - k]; if (val === undefined) return;
         h.append(svgEl("circle", { cx: X, cy: f(val), r: 3.5, fill: css(col) })); read.push(fmt(val));
+        tags.push({ y: f(val), col, text: short(val) });
       };
-      if (showT) dot(tv, yT, "--acc", (t) => t.toFixed(1) + " °C");
-      if (showH) dot(hv, yH, "--eco", (p) => p + " % vlage");
+      if (showT) dot(tv, yT, "--acc", (t) => t.toFixed(1) + " °C", (t) => t.toFixed(1) + "°");
+      if (showH) dot(hv, yH, "--eco", (p) => p + " % vlage", (p) => p + "%");
+      tags.sort((a, b) => a.y - b.y);
+      if (tags.length === 2 && tags[1].y - tags[0].y < 14) { const mid = (tags[0].y + tags[1].y) / 2; tags[0].y = mid - 7; tags[1].y = mid + 7; }
+      const left = X > 280;  // no room on the right of the cursor
+      for (const g of tags)  // coloured by class: the page's CSP blocks inline styles
+        h.append(svgEl("text", { x: left ? X - 7 : X + 7, y: g.y + 4, "text-anchor": left ? "end" : "start", class: "tag " + g.col.slice(2) }, g.text));
       $("histCur").textContent = read.join("  ·  ");
     } else $("histCur").textContent = "Dodirnite graf za točnu vrijednost";
   } else h.append(svgEl("text", { x: 10, y: 80 }, histM === "h" ? "Vlaga: čeka se novi firmware / podaci" : "Još nema podataka (točka svakih 10 min)"));
