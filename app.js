@@ -242,7 +242,7 @@ function renderStats() {
   $("histSum").textContent = sum.join("  ·  ");
   const r = $("runSvg"); r.replaceChildren();
   if (stats) {
-    const hrs = stats.map((m) => m / 60), max = Math.max(1, ...hrs);
+    const hrs = stats.slice(0, 8).map((m) => m / 60), max = Math.max(1, ...hrs);
     hrs.forEach((v, i) => {
       const bx = 330 - (i + 1) * 40, bh = v / max * 90;
       r.append(svgEl("rect", { x: bx + 4, y: 100 - bh, width: 28, height: bh, rx: 3, fill: i === 0 ? css("--acc") : css("--eco") }));
@@ -250,6 +250,9 @@ function renderStats() {
       r.append(svgEl("text", { x: bx + 6, y: 118 }, i === 0 ? "danas" : "-" + i + "d"));
     });
   }
+  // older firmware sends only 8 values (no start counts)
+  $("startLine").textContent = stats && stats.length >= 16 ? "Paljenja kotla (danas, jučer, …): " + stats.slice(8, 16).join(", ") : "";
+  $("leadLine").textContent = st && st.lead !== undefined ? "Naučeno prediktivno gašenje: " + st.lead.toFixed(2) + " °C prije zadane" : "";
   $("rateLine").textContent = st ? "Naučena brzina zagrijavanja: " + st.rate.toFixed(2) + " °C/h" : "";
 }
 
