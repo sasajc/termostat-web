@@ -26,6 +26,7 @@ nav button.on{color:var(--fg);border-color:var(--acc)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid button.on{background:var(--acc);color:#fff}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:12px 0}
 .muted{color:var(--muted);font-size:13px}.err{color:var(--bad)}
+#alarm{background:var(--bad);color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:12px;font-weight:600}
 .block{display:grid;grid-template-columns:110px 1fr 44px;gap:8px;margin:6px 0;align-items:center}
 .temp{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}.temp button{padding:0;font-size:22px}
 .block input[type=number]{border-left:6px solid var(--acc);text-align:center;padding:10px 4px;appearance:textfield}

@@ -101,6 +101,19 @@ function renderConn() {
   $("linkInfo").textContent = up ? "Broker: spojen. Termostat: " + (online ? "online" : "offline") : "Broker: nije spojen";
 }
 
+// Relay alarm: only after a minute without the relay, a single failed request is normal.
+let actLostAt = 0;
+const appTitle = document.title;
+function showAlarm() {
+  actLostAt = st && !st.act && online && client && client.connected ? actLostAt || Date.now() : 0;
+  const on = actLostAt > 0 && Date.now() - actLostAt >= 60000;
+  if ($("alarm").hidden !== on) return;  // unchanged: don't make screen readers repeat it
+  $("alarm").hidden = !on;
+  $("alarm").textContent = on ? "Relej kotla ne odgovara, grijanjem se ne upravlja. Sam se ponovno pokreće nakon 10 minuta; ako ne pomogne, isključite pa uključite njegovo napajanje." : "";
+  document.title = on ? "⚠ Relej ne odgovara" : appTitle;
+}
+setInterval(showAlarm, 5000);
+
 // ---------- home ----------
 const CX = 120, CY = 120, R = 98;
 function pt(a, r) { const t = a * Math.PI / 180; return [CX - r * Math.sin(t), CY + r * Math.cos(t)]; }
