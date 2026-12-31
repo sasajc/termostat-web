@@ -6,7 +6,7 @@ const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const TSRC = ["nema", "RTC (DS3231)", "NTP", "postavljeno ručno"];
 const MAXB = 6;
 
-let client = null, base = "", online = false;
+let client = null, base = "", online = null;
 let st = null;                 // last state message
 let sched = null;              // [7][] of {m, t}
 let presets = [21, 18, 7];
@@ -99,18 +99,22 @@ function renderConn() {
   $("dot").className = "dot" + (up && online ? " on" : "");
   $("conn").textContent = !up ? "Nema veze s brokerom" : online ? "Termostat online" : "Termostat offline";
   $("linkInfo").textContent = up ? "Broker: spojen. Termostat: " + (online ? "online" : "offline") : "Broker: nije spojen";
+  showAlarm();
 }
 
-// Relay alarm: only after a minute without the relay, a single failed request is normal.
-let actLostAt = 0;
+// Alarm banner: thermostat offline, or the thermostat cannot reach the boiler relay.
+// A relay already lost when the app is opened shows at once; a later loss only after a minute (a single failed request is normal).
+let actLostAt = null;
 const appTitle = document.title;
 function showAlarm() {
-  actLostAt = st && !st.act && online && client && client.connected ? actLostAt || Date.now() : 0;
-  const on = actLostAt > 0 && Date.now() - actLostAt >= 60000;
-  if ($("alarm").hidden !== on) return;  // unchanged: don't make screen readers repeat it
-  $("alarm").hidden = !on;
-  $("alarm").textContent = on ? "Relej kotla ne odgovara, grijanjem se ne upravlja. Sam se ponovno pokreće nakon 10 minuta; ako ne pomogne, isključite pa uključite njegovo napajanje." : "";
-  document.title = on ? "⚠ Relej ne odgovara" : appTitle;
+  const up = client && client.connected, live = up && online && st;
+  if (live) actLostAt = st.act ? Infinity : actLostAt === null ? 0 : Math.min(actLostAt, Date.now());
+  const text = up && online === false ? "Termostat nije spojen na mrežu. Provjerite njegovo napajanje i Wi-Fi."
+    : live && Date.now() - actLostAt >= 60000 ? "Relej kotla nije spojen, grijanjem se ne upravlja. Nakon 10 minuta sam se ponovno spaja na mrežu; ako ne pomogne, isključite pa uključite njegovo napajanje."
+    : "";
+  if ($("alarm").textContent === text) return;  // unchanged: don't make screen readers repeat it
+  $("alarm").textContent = text; $("alarm").hidden = !text;
+  document.title = text ? "⚠ " + appTitle : appTitle;
 }
 setInterval(showAlarm, 5000);
 
@@ -124,6 +128,7 @@ function arc(a0, a1) {
 }
 function renderHome() {
   if (!st) return;
+  showAlarm();
   const svg = $("dialSvg"); svg.replaceChildren();
   svg.append(svgEl("path", { d: arc(30, 330), fill: "none", stroke: css("--line"), "stroke-width": 14, "stroke-linecap": "round" }));
   if (st.sensor && st.t > 10) svg.append(svgEl("path", { d: arc(30, Math.max(31, angleFor(st.t))), fill: "none", stroke: st.heat ? css("--acc") : css("--eco"), "stroke-width": 14, "stroke-linecap": "round" }));
